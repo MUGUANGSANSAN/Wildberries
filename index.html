@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 Wildberries 运营规划驾驶舱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- Marked for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Custom Font Import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F3F4F6; /* Light gray background per system req */
+            color: #1F2937;
+        }
+
+        /* Brand Colors */
+        .text-wb-purple { color: #CB11AB; }
+        .bg-wb-purple { background-color: #CB11AB; }
+        .border-wb-purple { border-color: #CB11AB; }
+        
+        .text-neon-green { color: #059669; } /* Darker green for text readability on light bg */
+        .bg-neon-green { background-color: #39FF14; }
+        
+        /* Layout Utilities */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Interactive Elements */
+        .nav-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+        .nav-item:hover, .nav-item.active {
+            background-color: #FDF2F8; /* Very light pink/purple */
+            border-left-color: #CB11AB;
+            color: #CB11AB;
+        }
+
+        .card-hover {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Chart Container Strict Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        /* Pyramid Styles */
+        .pyramid-level {
+            clip-path: polygon(15% 0, 85% 0, 100% 100%, 0% 100%);
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+        }
+        .pyramid-level:hover {
+            opacity: 0.9;
+        }
+        /* Top of pyramid needs triangle shape */
+        .pyramid-top {
+            clip-path: polygon(50% 0, 0% 100%, 100% 100%);
+            width: 50%;
+            margin: 0 auto 4px auto;
+        }
+
+        /* Timeline Styles */
+        .timeline-node {
+            transition: all 0.3s;
+        }
+        .timeline-node:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Funnel Shapes */
+        .funnel-step {
+            clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%);
+            margin-bottom: -5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Hide Scrollbar but allow scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* AI Lab Styles */
+        .ai-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #E5E7EB;
+            border-radius: 0.5rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .ai-input:focus {
+            border-color: #CB11AB;
+            box-shadow: 0 0 0 3px rgba(203, 17, 171, 0.1);
+        }
+        .ai-response-box {
+            background-color: #F9FAFB;
+            border: 1px solid #E5E7EB;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #CB11AB;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Application Wrapper -->
+    <div class="dashboard-grid">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="bg-white shadow-xl z-20 flex flex-col h-screen sticky top-0">
+            <div class="p-6 border-b border-gray-100 bg-gray-50">
+                <h1 class="text-2xl font-extrabold text-wb-purple tracking-tighter">PROJECT<span class="text-gray-400">2026</span></h1>
+                <p class="text-xs text-gray-500 mt-1 uppercase tracking-widest">Wildberries Ops</p>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto py-4">
+                <div class="nav-item px-6 py-4 font-semibold text-gray-600" onclick="showSection('dashboard')">
+                    📊 店铺概览 (Dashboard)
+                </div>
+                <div class="nav-item px-6 py-4 font-semibold text-gray-600" onclick="showSection('growth')">
+                    🚀 增长战役 (Growth)
+                </div>
+                <div class="nav-item px-6 py-4 font-semibold text-gray-600" onclick="showSection('strategy')">
+                    ♟️ 核心策略 (Strategy)
+                </div>
+                <div class="nav-item px-6 py-4 font-semibold text-gray-600" onclick="showSection('roadmap')">
+                    📅 实施路线 (Roadmap)
+                </div>
+                <div class="nav-item px-6 py-4 font-semibold text-gray-600" onclick="showSection('resources')">
+                    🛠️ 资源与风控 (Resources)
+                </div>
+                <div class="nav-item px-6 py-4 font-semibold text-wb-purple bg-purple-50 border-l-purple-600" onclick="showSection('ai-lab')" id="nav-ai-lab">
+                    ✨ AI 智囊团 (AI Lab)
+                </div>
+            </nav>
+
+            <div class="p-6 border-t border-gray-100 bg-gray-50">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-wb-purple flex items-center justify-center text-white font-bold">WB</div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Super</p>
+                        <p class="text-xs text-gray-500">张驰</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="h-screen overflow-y-auto p-4 md:p-8 bg-gray-50" id="main-content">
+            
+            <!-- SECTION 1: DASHBOARD (Overview) -->
+            <section id="dashboard" class="space-y-6 animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">现状复盘：增长真空</h2>
+                    <p class="text-gray-500 mt-2 max-w-3xl">
+                        当前店铺运营面临巨大的资源闲置问题。虽然基础毛利健康，但库容利用率极低，且严重依赖长尾流量，缺乏爆发力。
+                        <span class="text-wb-purple font-semibold">核心痛点：海量库容未被激活。</span>
+                    </p>
+                </header>
+
+                <!-- Top Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500 card-hover">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 uppercase font-semibold">库容利用率</p>
+                                <h3 class="text-4xl font-extrabold text-gray-900 mt-2">4%</h3>
+                                <p class="text-xs text-red-500 mt-1">⚠️ 192万空置链接位</p>
+                            </div>
+                            <div class="h-16 w-16 relative">
+                                <!-- Minimal Canvas Gauge -->
+                                <canvas id="utilizationGauge"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-400 card-hover">
+                        <div>
+                            <p class="text-sm text-gray-500 uppercase font-semibold">日均单量 (Current)</p>
+                            <h3 class="text-4xl font-extrabold text-gray-900 mt-2">15 <span class="text-lg text-gray-400 font-normal">单</span></h3>
+                            <p class="text-xs text-gray-500 mt-1">主要依靠自然长尾流量</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500 card-hover">
+                        <div>
+                            <p class="text-sm text-gray-500 uppercase font-semibold">健康指标</p>
+                            <div class="flex justify-between mt-2">
+                                <div>
+                                    <span class="text-2xl font-bold text-gray-800">约30%</span>
+                                    <p class="text-xs text-gray-400">毛利率</p>
+                                </div>
+                                <div>
+                                    <span class="text-2xl font-bold text-gray-800">113¥</span>
+                                    <p class="text-xs text-gray-400">客单价</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pain Points Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">❌ 核心痛点分析</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 h-6 w-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs mr-3">1</span>
+                                <div>
+                                    <p class="font-semibold text-gray-800">动销率极低</p>
+                                    <p class="text-sm text-gray-500">SKU基数虽大，但大部分处于"沉睡"状态，缺乏有效曝光。</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 h-6 w-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs mr-3">2</span>
+                                <div>
+                                    <p class="font-semibold text-gray-800">缺乏护城河</p>
+                                    <p class="text-sm text-gray-500">无头部爆款支撑，流量结构脆弱，抗风险能力差。</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 h-6 w-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs mr-3">3</span>
+                                <div>
+                                    <p class="font-semibold text-gray-800">机会成本浪费</p>
+                                    <p class="text-sm text-gray-500">每日 10,000 条的链接额度没有充分利用。</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-gray-900 p-6 rounded-xl shadow-md text-white flex flex-col justify-center items-center text-center relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-purple-900 to-black opacity-50"></div>
+                        <div class="relative z-10">
+                            <h3 class="text-2xl font-bold text-wb-purple mb-2">2026 战略核心</h3>
+                            <p class="text-3xl font-light mb-4">从 <span class="text-green-400 font-bold">海量铺货</span> 到 <span class="text-wb-purple font-bold">爆款矩阵</span></p>
+                            <button onclick="showSection('growth')" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full text-white font-semibold hover:opacity-90 transition shadow-lg">
+                                查看增长规划 &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: GROWTH (Objectives) -->
+            <section id="growth" class="space-y-6 hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">2026 核心战役：指数级增长</h2>
+                    <p class="text-gray-500 mt-2 max-w-3xl">
+                        目标设定遵循"Q1爆发，全年稳增"的节奏。通过满负荷上新，在Q1彻底激活店铺流量池，并在年底逼近库容上限。
+                    </p>
+                </header>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-bold text-gray-800">📊 核心指标增长预测</h3>
+                        <div class="flex space-x-2">
+                            <button onclick="updateGrowthChart('listings')" class="px-3 py-1 text-sm rounded bg-gray-100 hover:bg-wb-purple hover:text-white transition font-medium metric-btn active" data-metric="listings">链接数</button>
+                            <button onclick="updateGrowthChart('orders')" class="px-3 py-1 text-sm rounded bg-gray-100 hover:bg-wb-purple hover:text-white transition font-medium metric-btn" data-metric="orders">日单量</button>
+                            <button onclick="updateGrowthChart('gmv')" class="px-3 py-1 text-sm rounded bg-gray-100 hover:bg-wb-purple hover:text-white transition font-medium metric-btn" data-metric="gmv">GMV</button>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                    <p class="text-center text-xs text-gray-400 mt-2">点击上方按钮切换查看不同维度的增长曲线</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- KPI Cards showing progression -->
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm">
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">2025 现状</p>
+                        <div class="mt-2 text-xl font-bold text-gray-600">8万 链接</div>
+                        <div class="text-xl font-bold text-gray-600">20 单/日</div>
+                        <div class="text-xl font-bold text-gray-600">2k GMV</div>
+                    </div>
+                    <div class="bg-purple-50 p-5 rounded-lg border border-purple-100 shadow-sm relative overflow-hidden">
+                         <div class="absolute top-0 right-0 p-2 opacity-10 text-6xl">🚀</div>
+                        <p class="text-xs font-bold text-wb-purple uppercase tracking-wide">2026 Q1 目标 (爆发点)</p>
+                        <div class="mt-2 text-2xl font-bold text-wb-purple">60万+ 链接</div>
+                        <div class="text-2xl font-bold text-wb-purple">100 单/日</div>
+                        <div class="text-2xl font-bold text-wb-purple">1.2w GMV</div>
+                    </div>
+                    <div class="bg-gray-900 p-5 rounded-lg border border-gray-800 shadow-sm text-white relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-2 opacity-20 text-6xl">🏆</div>
+                        <p class="text-xs font-bold text-green-400 uppercase tracking-wide">2026 年底终局</p>
+                        <div class="mt-2 text-2xl font-bold">180万+ 链接</div>
+                        <div class="text-2xl font-bold">500 单/日</div>
+                        <div class="text-2xl font-bold">5w GMV</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: STRATEGY (Funnel & Pyramid) -->
+            <section id="strategy" class="space-y-6 hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">核心策略：产品与流量</h2>
+                    <p class="text-gray-500 mt-2 max-w-3xl">
+                        结合"广撒网"的产品策略与"金字塔"式的流量结构，构建稳固的销售闭环。
+                    </p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Strategy 1: Product Funnel -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="mr-2">⚙️</span> 产品引擎 (Funnel)
+                        </h3>
+                        <p class="text-sm text-gray-500 mb-6">每日 10,000 条上新，通过市场反馈层层筛选。</p>
+                        
+                        <div class="flex flex-col items-center w-full max-w-md mx-auto space-y-1">
+                            <!-- Funnel Top -->
+                            <div class="funnel-step w-full h-16 bg-gray-300 text-gray-700 relative group">
+                                <div class="z-10 text-center">
+                                    <div class="text-xs uppercase">Phase 1: 流量捕手 (Quantity)</div>
+                                    <div class="text-sm">全品类泛铺 (ERP采集)</div>
+                                </div>
+                                <div class="absolute inset-0 bg-gray-400 opacity-0 group-hover:opacity-20 transition"></div>
+                            </div>
+                            <!-- Funnel Mid -->
+                            <div class="funnel-step w-3/4 h-16 bg-wb-purple opacity-70 text-white relative group">
+                                <div class="z-10 text-center">
+                                    <div class="text-xs uppercase">Phase 2: 供应链分层</div>
+                                    <div class="text-sm">出单 > 3即锁定库存</div>
+                                </div>
+                            </div>
+                            <!-- Funnel Bottom -->
+                            <div class="funnel-step w-1/2 h-16 bg-wb-purple text-white relative group shadow-lg shadow-purple-200">
+                                <div class="z-10 text-center">
+                                    <div class="text-xs uppercase">Phase 3: 爆款 (Quality)</div>
+                                    <div class="text-sm font-bold">及时优化提升质量</div>
+                                </div>
+                            </div>
+                            <!-- Waste -->
+                            <div class="mt-4 text-xs text-center text-gray-400 border-t pt-2 w-full">
+                                🗑️ 60天无转化 -> 自动下架清洗
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Strategy 2: Traffic Pyramid -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="mr-2">🔺</span> 流量金字塔 (Structure)
+                        </h3>
+                        <p class="text-sm text-gray-500 mb-6">点击层级查看详细策略。</p>
+
+                        <div class="flex flex-col items-center justify-center h-64 relative" id="pyramid-container">
+                            <div class="pyramid-top bg-gradient-to-b from-yellow-400 to-yellow-500 h-16 flex items-center justify-center text-white font-bold shadow-lg z-30 cursor-pointer" onclick="showPyramidDetail('top')">
+                                Top 1: 镇店之宝
+                            </div>
+                            <div class="pyramid-level bg-wb-purple w-2/3 h-14 z-20 shadow-md cursor-pointer" onclick="showPyramidDetail('mid')">
+                                Top 20: 现金牛 (Q1 重点)
+                            </div>
+                            <div class="pyramid-level bg-gray-800 w-full h-14 z-10 cursor-pointer" onclick="showPyramidDetail('base')">
+                                海量长尾防御网
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Details Box -->
+                        <div id="pyramid-detail" class="mt-4 p-4 bg-gray-50 rounded border border-gray-200 text-sm hidden">
+                            <h4 id="detail-title" class="font-bold text-wb-purple mb-1"></h4>
+                            <p id="detail-text" class="text-gray-600"></p>
+                        </div>
+                    </div>
+
+                    <!-- Marketing Strategy -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">📢 营销组合拳 (Traffic & Marketing)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="border border-purple-100 rounded-lg p-4 bg-purple-50">
+                                <div class="font-bold text-wb-purple mb-2">📡 付费流量 (Paid)</div>
+                                <ul class="text-sm space-y-2 text-gray-700">
+                                    <li>• <strong>测款期：</strong> 1000卢布预算，快速验证点击率。</li>
+                                    <li>• <strong>爆款期：</strong> 集中火力投放 <strong>Search Ads</strong>，霸占首屏大词。</li>
+                                </ul>
+                            </div>
+                            <div class="border border-green-100 rounded-lg p-4 bg-green-50">
+                                <div class="font-bold text-green-700 mb-2">🌱 自然/内容流量 (Organic)</div>
+                                <ul class="text-sm space-y-2 text-gray-700">
+                                    <li>• <strong>SEO本地化：</strong> 挖掘下拉框词库，拒绝机翻。</li>
+                                    <li>• <strong>大促：</strong> 必报黑五、生日大促，获取官方标。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- SECTION 4: ROADMAP -->
+            <section id="roadmap" class="space-y-6 hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">2026 作战地图</h2>
+                    <p class="text-gray-500 mt-2">点击季度节点查看详细行动方案。</p>
+                </header>
+
+                <div class="relative py-10">
+                    <!-- Line -->
+                    <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-200 transform -translate-y-1/2 z-0 hidden md:block"></div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 relative z-10">
+                        <!-- Q1 -->
+                        <div class="timeline-node bg-white p-4 rounded-lg shadow-md border-t-4 border-blue-400 cursor-pointer" onclick="showQDetail('q1')">
+                            <div class="text-blue-500 font-bold text-lg mb-1">Q1 (Jan-Mar)</div>
+                            <div class="text-gray-800 font-bold text-xl">基建期</div>
+                            <div class="text-xs text-gray-500 mt-2">Link 60W | Order 100</div>
+                        </div>
+                        
+                        <!-- Q2 -->
+                        <div class="timeline-node bg-white p-4 rounded-lg shadow-md border-t-4 border-yellow-400 cursor-pointer" onclick="showQDetail('q2')">
+                            <div class="text-yellow-500 font-bold text-lg mb-1">Q2 (Apr-Jun)</div>
+                            <div class="text-gray-800 font-bold text-xl">优化期</div>
+                            <div class="text-xs text-gray-500 mt-2">Link 100W | Order 200</div>
+                        </div>
+
+                        <!-- Q3 -->
+                        <div class="timeline-node bg-white p-4 rounded-lg shadow-md border-t-4 border-wb-purple cursor-pointer" onclick="showQDetail('q3')">
+                            <div class="text-wb-purple font-bold text-lg mb-1">Q3 (Jul-Sep)</div>
+                            <div class="text-gray-800 font-bold text-xl">蓄水期</div>
+                            <div class="text-xs text-gray-500 mt-2">Link 150W | 备战寒冬</div>
+                        </div>
+
+                        <!-- Q4 -->
+                        <div class="timeline-node bg-white p-4 rounded-lg shadow-md border-t-4 border-red-500 cursor-pointer" onclick="showQDetail('q4')">
+                            <div class="text-red-500 font-bold text-lg mb-1">Q4 (Oct-Dec)</div>
+                            <div class="text-gray-800 font-bold text-xl">收割期</div>
+                            <div class="text-xs text-gray-500 mt-2">Link 180W | Order 500</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Detail Panel for Roadmap -->
+                <div id="q-detail-panel" class="bg-white p-6 rounded-xl shadow-lg border border-gray-100 hidden animate-fade-in-up">
+                    <h3 id="q-title" class="text-2xl font-bold text-gray-800 mb-2"></h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-bold text-gray-500 uppercase text-xs mb-2">关键行动 (Actions)</h4>
+                            <p id="q-actions" class="text-gray-700"></p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-500 uppercase text-xs mb-2">重点关注 (Focus)</h4>
+                            <p id="q-focus" class="text-gray-700"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             <!-- SECTION 5: RESOURCES -->
+             <section id="resources" class="space-y-6 hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">资源配置与风险控制</h2>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Resources -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-bold text-gray-800 mb-6 border-b pb-2">🛠️ 资源需求 (Requirements)</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <div class="text-2xl mr-4">💰</div>
+                                <div>
+                                    <div class="font-bold text-gray-800">资金支持</div>
+                                    <div class="text-sm text-gray-500">广告预算 (GMV 5%)</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <div class="text-2xl mr-4">👥</div>
+                                <div>
+                                    <div class="font-bold text-gray-800">人力配置</div>
+                                    <div class="text-sm text-gray-500">随着订单上涨可能需要处理订单人员</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center p-3 bg-gray-50 rounded">
+                                <div class="text-2xl mr-4">💻</div>
+                                <div>
+                                    <div class="font-bold text-gray-800">软件工具</div>
+                                    <div class="text-sm text-gray-500">无限采集ERP + 高效率选品插件 (精准选品)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risks -->
+                    <div class="bg-gray-800 text-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-xl font-bold mb-6 border-b border-gray-600 pb-2 text-red-300">⚠️ 风险对策 (Risk Mgmt)</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <div class="font-bold text-red-200 text-sm mb-1">物流延误 / 丢包</div>
+                                <div class="text-sm text-gray-300 bg-gray-700 p-2 rounded">对策：多渠道备案 + 高客单价购买保险。</div>
+                            </div>
+                            
+                            <div>
+                                <div class="font-bold text-red-200 text-sm mb-1">平台罚款 (投诉)</div>
+                                <div class="text-sm text-gray-300 bg-gray-700 p-2 rounded">对策：建立统一回复模板，确保及时回复。</div>
+                            </div>
+
+                            <div>
+                                <div class="font-bold text-red-200 text-sm mb-1">利润波动</div>
+                                <div class="text-sm text-gray-300 bg-gray-700 p-2 rounded">对策：动态定价，保留 30% 安全垫。</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 6: AI LAB (GEMINI POWERED) -->
+            <section id="ai-lab" class="space-y-6 hidden animate-fade-in">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">✨ AI 智囊团 (Powered by Gemini)</h2>
+                    <p class="text-gray-500 mt-2 max-w-3xl">
+                        利用 Google Gemini 大模型辅助运营决策，解决语言障碍与策略难题。
+                    </p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Tool 1: Listing Generator -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-wb-purple">
+                        <div class="flex items-center mb-4">
+                            <span class="text-2xl mr-3">🛍️</span>
+                            <h3 class="text-xl font-bold text-gray-800">WB 爆款文案生成器</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-4">输入中文产品信息，自动生成 **符合俄语SEO习惯** 的 Wildberries 标题和卖点。</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">产品关键词 (中文/英文)</label>
+                                <input type="text" id="listing-input" class="ai-input" placeholder="例如：加厚保暖羊毛袜 冬季 防寒">
+                            </div>
+                            
+                            <button onclick="generateListing()" id="btn-listing" class="w-full bg-wb-purple text-white py-2 rounded-lg font-bold hover:bg-purple-700 transition flex justify-center items-center">
+                                ✨ 生成俄语 Listing
+                            </button>
+
+                            <div class="mt-4">
+                                <label class="block text-xs font-bold text-gray-500 mb-1">AI 生成结果 (Result)</label>
+                                <div id="listing-result" class="ai-response-box text-gray-700">
+                                    <span class="text-gray-400 italic">等待输入...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tool 2: Ops Advisor -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-green-500">
+                        <div class="flex items-center mb-4">
+                            <span class="text-2xl mr-3">🧠</span>
+                            <h3 class="text-xl font-bold text-gray-800">AI 运营参谋</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-4">基于您的 2026 规划数据，回答关于 **库存、广告、风险控制** 等运营难题。</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">您的运营问题</label>
+                                <textarea id="advisor-input" class="ai-input h-24 resize-none" placeholder="例如：Q1 订单量激增，如何平衡库存周转和备货资金？"></textarea>
+                            </div>
+                            
+                            <button onclick="askAdvisor()" id="btn-advisor" class="w-full bg-green-600 text-white py-2 rounded-lg font-bold hover:bg-green-700 transition flex justify-center items-center">
+                                🧠 获取 AI 建议
+                            </button>
+
+                            <div class="mt-4">
+                                <label class="block text-xs font-bold text-gray-500 mb-1">参谋建议 (Advice)</label>
+                                <div id="advisor-result" class="ai-response-box text-gray-700">
+                                    <span class="text-gray-400 italic">等待提问...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const apiKey = ""; // API Key provided by runtime
+
+        // State Management
+        const state = {
+            currentSection: 'dashboard',
+            metrics: {
+                labels: ['2025 Current', '2026 Q1', '2026 Q2', '2026 Q3', '2026 End'],
+                listings: [80000, 600000, 1000000, 1500000, 1800000],
+                orders: [20, 100, 200, 350, 500],
+                gmv: [2000, 12000, 25000, 38000, 50000]
+            },
+            roadmap: {
+                q1: { title: 'Q1: 基建与测款期', action: 'ERP流程跑通，达到日均上新1W。筛选出10款潜力品。', focus: '日单量突破100单，GMV破1.2万。' },
+                q2: { title: 'Q2: 爆款打造与清洗', action: '首次大规模清洗无用链接。爆款备货海外仓。', focus: '提高客单价，组合销售。日单200+。' },
+                q3: { title: 'Q3: 旺季蓄水期', action: '提前2个月布局秋冬产品（帽子、围巾）。供应链抗压测试。', focus: '为Q4储备5-10款秋冬爆款。' },
+                q4: { title: 'Q4: 全面收割期', action: '满负荷运转，参与黑五、新年大促。', focus: '链接数逼近200W上限，实现全年利润最大化。' }
+            },
+            pyramid: {
+                top: { title: 'Top 1: 镇店之宝 (Super Hero)', text: '全店流量核心。策略：海外仓备货，Search Ads霸屏，极致性价比。' },
+                mid: { title: 'Top 20: 现金牛 (Cash Cows)', text: '日均5-10单的小爆款。Q1重点孵化目标。' },
+                base: { title: '海量长尾 (Long Tail)', text: '自然搜索防御网。策略：每日1万上新，依靠SEO覆盖长尾词。' }
+            }
+        };
+
+        let growthChartInstance = null;
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initGauge();
+            showSection('dashboard'); // Force default section to be active and styled
+            showPyramidDetail('mid'); // Show default detail
+        });
+
+        // Navigation Logic
+        function showSection(sectionId) {
+            // Update UI
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update Nav State
+            document.querySelectorAll('.nav-item').forEach(el => {
+                // Remove all active classes
+                el.classList.remove('active', 'bg-purple-50', 'text-wb-purple', 'border-l-purple-600');
+                el.classList.add('text-gray-600'); // Reset text color
+                
+                // If it's the AI lab tab, ensure it keeps its specific base style if inactive
+                if(el.id === 'nav-ai-lab' && sectionId !== 'ai-lab') {
+                     el.classList.remove('bg-purple-50', 'border-l-purple-600');
+                     el.classList.add('text-wb-purple'); // Keep purple text for AI tab even when inactive to highlight it
+                }
+            });
+
+            // Set Active State for clicked item
+            // Simplified matching: iterating to find the onclick handler that matches
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                if(item.getAttribute('onclick').includes(sectionId)) {
+                    item.classList.add('active', 'bg-purple-50', 'text-wb-purple', 'border-l-purple-600');
+                    item.classList.remove('text-gray-600');
+                }
+            });
+            
+            // Scroll to top
+            document.getElementById('main-content').scrollTop = 0;
+
+            // Trigger specific inits
+            if (sectionId === 'growth' && !growthChartInstance) {
+                setTimeout(() => initGrowthChart(), 100); // small delay for layout
+            }
+        }
+
+        // --- Chart.js Implementations ---
+
+        // 1. Gauge Chart (Custom Canvas drawing for simplicity and control)
+        function initGauge() {
+            const canvas = document.getElementById('utilizationGauge');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width = 64;
+            const height = canvas.height = 64;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = 28;
+
+            // Background Circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#E5E7EB';
+            ctx.lineWidth = 8;
+            ctx.stroke();
+
+            // Progress Arc (4%)
+            const startAngle = -Math.PI / 2;
+            const endAngle = startAngle + (2 * Math.PI * 0.04);
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.strokeStyle = '#EF4444'; // Red for low util
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Text
+            ctx.fillStyle = '#374151';
+            ctx.font = 'bold 14px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('4%', centerX, centerY);
+        }
+
+        // 2. Growth Chart
+        function initGrowthChart() {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            
+            // Gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(203, 17, 171, 0.5)'); // WB Purple transparent
+            gradient.addColorStop(1, 'rgba(203, 17, 171, 0.0)');
+
+            growthChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: state.metrics.labels,
+                    datasets: [{
+                        label: '链接数量 (Listings)',
+                        data: state.metrics.listings,
+                        borderColor: '#CB11AB',
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#CB11AB',
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleColor: '#39FF14',
+                            bodyColor: '#fff',
+                            padding: 10,
+                            displayColors: false,
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { borderDash: [2, 4], color: '#f3f4f6' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateGrowthChart(metricType) {
+            // Update Active Button
+            document.querySelectorAll('.metric-btn').forEach(btn => {
+                if(btn.dataset.metric === metricType) {
+                    btn.classList.add('bg-wb-purple', 'text-white');
+                    btn.classList.remove('bg-gray-100', 'text-gray-600');
+                } else {
+                    btn.classList.remove('bg-wb-purple', 'text-white');
+                    btn.classList.add('bg-gray-100', 'text-gray-600');
+                }
+            });
+
+            // Update Chart Data
+            if(growthChartInstance) {
+                let data, label, color;
+                switch(metricType) {
+                    case 'listings':
+                        data = state.metrics.listings;
+                        label = '链接数量';
+                        color = '#CB11AB'; // Purple
+                        break;
+                    case 'orders':
+                        data = state.metrics.orders;
+                        label = '日均单量';
+                        color = '#10B981'; // Green
+                        break;
+                    case 'gmv':
+                        data = state.metrics.gmv;
+                        label = 'GMV (RMB)';
+                        color = '#F59E0B'; // Amber
+                        break;
+                }
+                
+                growthChartInstance.data.datasets[0].data = data;
+                growthChartInstance.data.datasets[0].label = label;
+                growthChartInstance.data.datasets[0].borderColor = color;
+                growthChartInstance.data.datasets[0].pointBorderColor = color;
+                
+                // Update gradient based on color roughly
+                const ctx = growthChartInstance.ctx;
+                const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+                gradient.addColorStop(0, color === '#CB11AB' ? 'rgba(203, 17, 171, 0.5)' : color === '#10B981' ? 'rgba(16, 185, 129, 0.5)' : 'rgba(245, 158, 11, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                growthChartInstance.data.datasets[0].backgroundColor = gradient;
+
+                growthChartInstance.update();
+            }
+        }
+
+        // --- Interaction Logic ---
+
+        function showPyramidDetail(level) {
+            const detailBox = document.getElementById('pyramid-detail');
+            const title = document.getElementById('detail-title');
+            const text = document.getElementById('detail-text');
+            
+            detailBox.classList.remove('hidden');
+            detailBox.classList.add('animate-fade-in');
+            
+            title.textContent = state.pyramid[level].title;
+            text.textContent = state.pyramid[level].text;
+        }
+
+        function showQDetail(quarter) {
+            const panel = document.getElementById('q-detail-panel');
+            const title = document.getElementById('q-title');
+            const action = document.getElementById('q-actions');
+            const focus = document.getElementById('q-focus');
+            
+            panel.classList.remove('hidden');
+            
+            title.textContent = state.roadmap[quarter].title;
+            action.textContent = state.roadmap[quarter].action;
+            focus.textContent = state.roadmap[quarter].focus;
+            
+            // Highlight styling
+            document.querySelectorAll('.timeline-node').forEach(node => {
+                node.classList.remove('ring-4', 'ring-purple-200');
+            });
+            // (In a real implementation, we'd add ID to nodes to target specific highlight)
+        }
+
+        // --- GEMINI API LOGIC ---
+
+        async function callGemini(prompt, resultElementId, btnElementId) {
+            const resultBox = document.getElementById(resultElementId);
+            const btn = document.getElementById(btnElementId);
+            
+            // Loading State
+            const originalBtnText = btn.innerHTML;
+            btn.innerHTML = '<span class="loading-spinner"></span> 思考中...';
+            btn.disabled = true;
+            resultBox.innerHTML = '<span class="text-gray-400">正在连接 Wildberries 数据库与 Gemini 大脑...</span>';
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: prompt
+                            }]
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.candidates && data.candidates[0].content) {
+                    const text = data.candidates[0].content.parts[0].text;
+                    // Parse Markdown to HTML using marked.js
+                    resultBox.innerHTML = marked.parse(text);
+                } else {
+                    resultBox.innerHTML = '<span class="text-red-500">API 返回错误，请稍后重试。</span>';
+                    console.error('Gemini API Error:', data);
+                }
+            } catch (error) {
+                resultBox.innerHTML = '<span class="text-red-500">网络连接失败，请检查网络设置。</span>';
+                console.error('Fetch Error:', error);
+            } finally {
+                // Reset Button
+                btn.innerHTML = originalBtnText;
+                btn.disabled = false;
+            }
+        }
+
+        function generateListing() {
+            const input = document.getElementById('listing-input').value;
+            if (!input) {
+                alert('请输入产品关键词！');
+                return;
+            }
+
+            const prompt = `Role: Expert Wildberries E-commerce SEO Copywriter for the Russian market.
+Task: Create a high-converting product listing in Russian based on the user's input.
+Input: "${input}"
+Requirements:
+1. Title: SEO-optimized, includes high-frequency keywords, max 60 chars.
+2. Description: 3-5 bullet points emphasizing benefits (warmth, quality, etc.).
+3. Tone: Professional, persuasive, native Russian.
+4. Output Format: Markdown. Use '🇷🇺 Title:' and '📝 Description:'.`;
+
+            callGemini(prompt, 'listing-result', 'btn-listing');
+        }
+
+        function askAdvisor() {
+            const input = document.getElementById('advisor-input').value;
+            if (!input) {
+                alert('请输入您的问题！');
+                return;
+            }
+
+            const prompt = `Role: Senior E-commerce Operations Manager for Wildberries (Russia).
+Context: The user is running a "Mass Listing Strategy" store aiming for 1.8M SKUs by end of 2026. Current issues: Low utilization (4%), low sell-through rate.
+User Question: "${input}"
+Task: Provide a strategic answer. Be concise, actionable, and data-driven.
+Output Format: Markdown.`;
+
+            callGemini(prompt, 'advisor-result', 'btn-advisor');
+        }
+
+    </script>
+
+    <!-- Chosen Palette: Wildberries Purple (#CB11AB) & Neon Green (#39FF14) adapted for Light Mode (#F3F4F6 bg) -->
+    <!-- Application Structure Plan: Dashboard (Overview) -> Growth (Interactive Chart) -> Strategy (Pyramid/Funnel Viz) -> Roadmap (Interactive Timeline) -> Resources -> AI Lab (New). Added AI Lab for dynamic content generation. -->
+    <!-- Visualization & Content Choices: 
+         1. Gauge: To vividly show the huge gap in current utilization (4%). 
+         2. Line Chart: To demonstrate the exponential nature of the growth plan. 
+         3. AI Lab: Uses Gemini API to solve the specific "Language Barrier" and "Operational Complexity" pain points of the user's business model.
+         No SVG or Mermaid used. Vanilla JS + Tailwind + Chart.js only. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</body>
+</html>
